@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"/>
+<title>AccuVoca — 会計英単語チャレンジ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; font-family: 'Noto Sans JP', system-ui, sans-serif; background: #D8D2C2; color: #2A2824; }
+  body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  button { font-family: inherit; } button:active { transform: translateY(0.5px); opacity: 0.9; }
+  input:focus { border-color: #5A6B4E !important; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 50%{transform:translateX(4px)} 75%{transform:translateX(-2px)} }
+  @keyframes mascotBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+  @keyframes softPulse { 0%{transform:scale(0.6);opacity:0} 50%{opacity:1} 100%{transform:scale(1.3);opacity:0} }
+  @keyframes gentlePop { 0%{transform:scale(0.4);opacity:0} 60%{transform:scale(1.05);opacity:1} 100%{transform:scale(1);opacity:1} }
+  @keyframes fadeSlide { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+  .screen-root { animation: fadeSlide .2s ease-out; }
+  .phone { width: 390px; height: 820px; border-radius: 44px; background: #E8E3D8; box-shadow: 0 30px 60px rgba(40,34,28,0.18), 0 0 0 10px #1F1D1A, 0 0 0 12px #2E2B26; overflow: hidden; position: relative; }
+  .phone::before { content: ''; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 120px; height: 30px; border-radius: 20px; background: #1F1D1A; z-index: 100; }
+  .status-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 50; padding: 16px 32px 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; color: #2A2824; pointer-events: none; }
+  .home-indicator { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 120px; height: 5px; border-radius: 99px; background: rgba(42,40,36,0.28); z-index: 100; }
+  .screen-scroll { height: 100%; overflow-y: auto; scrollbar-width: none; }
+  .screen-scroll::-webkit-scrollbar { display: none; }
+  .caption { text-align: center; margin-top: 16px; font-size: 12px; color: #6E6A60; font-weight: 500; letter-spacing: 1px; }
+</style>
+  <style>
+    #cdn-error {
+      display: none;
+      position: fixed; top: 20px; left: 20px; right: 20px;
+      background: #2a1215; color: #ff8a80;
+      padding: 14px 18px; border: 1px solid #5c2b2e; border-radius: 8px;
+      font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.5;
+      z-index: 99999;
+    }
+    #cdn-error code { background: #3a1a1f; padding: 2px 5px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="cdn-error">
+    <strong>⚠ CDN 読み込みエラー</strong><br>
+    React / ReactDOM / Babel を unpkg.com から読み込めませんでした。<br>
+    ネットワーク接続、または広告ブロッカー(<code>unpkg.com</code> をブロックしていないか)を確認してください。<br>
+    F12 → Network タブの赤くなっているリクエストで詳細が確認できます。
+  </div>
+
+  <div style="display:flex; gap:32px; align-items:center; flex-direction:column">
+    <div class="phone">
+      <div class="status-bar"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="screen-scroll" id="root"></div>
+      <div class="home-indicator"></div>
+    </div>
+    <div class="caption">AccuVoca — matte</div>
+  </div>
+  <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+  <script type="text/babel" data-presets="react">
+// AccuVoca mascot "Accu-kun" — muted, matte palette
+// Moods: happy, neutral, sad, excited, thinking, sleepy
+
+function Mascot({ mood = 'neutral', size = 120, bounce = false }) {
+  const bounceStyle = bounce ? { animation: 'mascotBounce 2.2s ease-in-out infinite' } : {};
+
+  const INK = '#2A2824';
+  const BODY = '#D9CFB8';
+  const BODY_BACK = '#BFB49B';
+  const SPINE = '#8F836A';
+  const BLUSH = '#B98878';
+  const TUFT = '#7A6B52';
+  const DOT = '#A8554A';
+
+  const eyes = () => {
+    if (mood === 'happy' || mood === 'excited') {
+      return (
+        <>
+          <path d="M 42 56 Q 48 51 54 56" stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none"/>
+          <path d="M 66 56 Q 72 51 78 56" stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none"/>
+        </>
+      );
+    }
+    if (mood === 'sad') {
+      return (
+        <>
+          <path d="M 42 54 Q 48 59 54 54" stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none"/>
+          <path d="M 66 54 Q 72 59 78 54" stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none"/>
+        </>
+      );
+    }
+    if (mood === 'sleepy') {
+      return (
+        <>
+          <path d="M 40 56 L 56 56" stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none"/>
+          <path d="M 64 56 L 80 56" stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none"/>
+        </>
+      );
+    }
+    return (
+      <>
+        <ellipse cx="48" cy="56" rx="3.2" ry="4" fill={INK}/>
+        <ellipse cx="72" cy="56" rx="3.2" ry="4" fill={INK}/>
+      </>
+    );
+  };
+
+  const mouth = () => {
+    if (mood === 'happy') {
+      return <path d="M 53 72 Q 60 78 67 72" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none"/>;
+    }
+    if (mood === 'excited') {
+      return <path d="M 52 71 Q 60 80 68 71" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none"/>;
+    }
+    if (mood === 'sad') {
+      return <path d="M 53 77 Q 60 72 67 77" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none"/>;
+    }
+    if (mood === 'sleepy') {
+      return <ellipse cx="60" cy="74" rx="2.5" ry="1.5" fill={INK}/>;
+    }
+    return <path d="M 54 74 Q 60 76 66 74" stroke={INK} strokeWidth="2.5" strokeLinecap="round" fill="none"/>;
+  };
+
+  return (
+    <div style={{ width: size, height: size, display: 'inline-block', ...bounceStyle }}>
+      <svg viewBox="0 0 120 120" width={size} height={size} style={{ overflow: 'visible' }}>
+        <ellipse cx="60" cy="112" rx="28" ry="3" fill="rgba(42,40,36,0.10)"/>
+        <g>
+          <rect x="22" y="22" width="76" height="82" rx="10" fill={BODY_BACK}/>
+          <rect x="18" y="20" width="76" height="82" rx="10" fill={BODY}/>
+          <rect x="26" y="28" width="2.5" height="66" rx="1" fill={SPINE} opacity="0.6"/>
+          <ellipse cx="38" cy="70" rx="5" ry="3" fill={BLUSH} opacity="0.35"/>
+          <ellipse cx="82" cy="70" rx="5" ry="3" fill={BLUSH} opacity="0.35"/>
+          {eyes()}
+          {mouth()}
+          <ellipse cx="15" cy="72" rx="4.5" ry="6.5" fill={BODY} transform="rotate(-15 15 72)"/>
+          <ellipse cx="97" cy="72" rx="4.5" ry="6.5" fill={BODY} transform="rotate(15 97 72)"/>
+          <rect x="58" y="10" width="4" height="12" rx="1" fill={TUFT}/>
+          <circle cx="60" cy="8" r="2" fill={DOT}/>
+        </g>
+        {mood === 'sleepy' && (
+          <text x="88" y="32" fontSize="14" fill={TUFT} fontFamily="serif" fontStyle="italic" opacity="0.7">z</text>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+window.Mascot = Mascot;
+
+  </script>
+  <script type="text/babel" data-presets="react">
+// Matte AccuVoca — screens (rebuilt)
+const { useState, useEffect, useRef } = React;
+
+const T = {
+  bg: '#E8E3D8', surface: '#FAF8F3', surfaceAlt: '#F0ECE1',
+  ink: '#2A2824', inkSub: '#6E6A60', inkMute: '#9E9A90',
+  border: '#D9D3C6', borderSoft: '#E5DFD1',
+  primary: '#5A6B4E', primarySoft: '#C9D1B8', primaryInk: '#3D4835',
+  accent: '#A86849', accentSoft: '#E6D1C0',
+  success: '#6F8F6A', successSoft: '#D6E3CE',
+  error: '#A8554A', errorSoft: '#E8CEC6',
+  gold: '#A88A4A',
+};
+
+const WORDS = [
+  { en: 'accrual', ja: '発生主義' }, { en: 'debit', ja: '借方' },
+  { en: 'credit', ja: '貸方' }, { en: 'asset', ja: '資産' },
+  { en: 'liability', ja: '負債' }, { en: 'equity', ja: '資本' },
+  { en: 'revenue', ja: '収益' }, { en: 'expense', ja: '費用' },
+  { en: 'depreciation', ja: '減価償却' }, { en: 'amortization', ja: '償却' },
+  { en: 'goodwill', ja: 'のれん' }, { en: 'inventory', ja: '棚卸資産' },
+  { en: 'receivable', ja: '売掛金' }, { en: 'payable', ja: '買掛金' },
+  { en: 'impairment', ja: '減損' }, { en: 'audit', ja: '監査' },
+  { en: 'assertion', ja: 'アサーション' }, { en: 'materiality', ja: '重要性' },
+  { en: 'disclosure', ja: '開示' }, { en: 'deferred', ja: '繰延の' },
+];
+
+const pick = (arr, n, exclude = []) => {
+  const pool = arr.filter(x => !exclude.includes(x));
+  const out = []; const copy = [...pool];
+  while (out.length < n && copy.length) {
+    out.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+  }
+  return out;
+};
+
+function RegisterScreen({ nav, setPlayer }) {
+  const [name, setName] = useState(''); const [err, setErr] = useState('');
+  const submit = () => {
+    if (!name.trim()) return setErr('ニックネームを入力してください');
+    if (name.length > 12) return setErr('12文字以内で入力してください');
+    setPlayer({ nickname: name, weekCorrect: 0, weekRank: '-', streak: 1 });
+    nav('home');
+  };
+  return (
+    <div style={{ padding: '72px 24px 32px', minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ textAlign: 'center', marginTop: 12 }}>
+        <Mascot mood="neutral" size={104} bounce/>
+      </div>
+      <div style={{ fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 26, color: T.ink, textAlign: 'center', letterSpacing: -0.3, marginTop: 12 }}>はじめまして</div>
+      <div style={{ fontSize: 13, color: T.inkSub, textAlign: 'center', marginTop: 8, lineHeight: 1.7 }}>ニックネームを登録してください。<br/>パスワード等は必要ありません。</div>
+      <div style={{ marginTop: 32 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, color: T.inkSub, marginBottom: 8, letterSpacing: 0.8 }}>ニックネーム</div>
+        <input value={name} onChange={e => { setName(e.target.value); setErr(''); }} maxLength={12} placeholder="例: かいけい太郎" style={{ width: '100%', boxSizing: 'border-box', padding: '14px', fontSize: 15, border: `1px solid ${err ? T.error : T.border}`, borderRadius: 10, background: T.surface, outline: 'none', fontFamily: 'inherit', color: T.ink }}/>
+        {err && <div style={{ fontSize: 11, color: T.error, marginTop: 6 }}>{err}</div>}
+        <div style={{ fontSize: 10, color: T.inkMute, marginTop: 6, textAlign: 'right' }}>{name.length} / 12</div>
+      </div>
+      <div style={{ flex: 1 }}/>
+      <button onClick={submit} style={primaryBtn}>はじめる</button>
+    </div>
+  );
+}
+
+function HomeScreen({ nav, player }) {
+  return (
+    <div style={{ padding: '72px 20px 40px', minHeight: '100%' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 28 }}>
+        <div style={{ fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 26, color: T.ink, letterSpacing: -0.3 }}>AccuVoca</div>
+        <div style={{ fontSize: 10, color: T.inkMute, letterSpacing: 2 }}>会計英単語</div>
+      </div>
+      {player && (
+        <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 14, padding: 16, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 14 }}>
+          <Mascot mood="neutral" size={56} bounce/>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, color: T.inkSub, fontWeight: 500 }}>{player.nickname} さん、こんにちは</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: T.ink, marginTop: 4 }}>今週 <span style={{ color: T.primary, fontFamily: 'Fraunces, serif', fontSize: 16 }}>{player.weekCorrect}</span> 問正解</div>
+          </div>
+          <div style={{ textAlign: 'right', borderLeft: `1px solid ${T.border}`, paddingLeft: 12 }}>
+            <div style={{ fontSize: 10, color: T.inkMute, letterSpacing: 0.8 }}>RANK</div>
+            <div style={{ fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 22, color: T.ink, lineHeight: 1 }}>#{player.weekRank}</div>
+          </div>
+        </div>
+      )}
+      <div style={sectionLabel}>モードを選ぶ</div>
+      <button onClick={() => nav('study')} style={{ ...modeCard, background: T.surface }}>
+        <div style={{ width: 40, height: 40, borderRadius: 8, background: T.primarySoft, color: T.primaryInk, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Fraunces, serif', fontWeight: 600, fontSize: 20 }}>A</div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, color: T.primary, letterSpacing: 1.2 }}>STUDY</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: T.ink, marginTop: 2 }}>自習モード</div>
+          <div style={{ fontSize: 12, color: T.inkSub, marginTop: 3 }}>4択クイズで じっくり単語を覚える</div>
+          <div style={{ marginTop: 10, display: 'flex', gap: 6 }}><span style={chip}>10問</span><span style={chip}>時間制限なし</span></div>
+        </div>
+      </button>
+      <button onClick={() => nav('compete')} style={{ ...modeCard, background: T.surface }}>
+        <div style={{ width: 40, height: 40, borderRadius: 8, background: T.accentSoft, color: T.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Fraunces, serif', fontWeight: 600, fontSize: 20 }}>B</div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, color: T.accent, letterSpacing: 1.2 }}>COMPETE</div>
+          <div style={{ fontSize: 17, fontWeight: 700, color: T.ink, marginTop: 2 }}>競争モード</div>
+          <div style={{ fontSize: 12, color: T.inkSub, marginTop: 3 }}>スペル入力でタイムを競う</div>
+          <div style={{ marginTop: 10, display: 'flex', gap: 6 }}><span style={{ ...chip, background: T.accentSoft, color: T.accent }}>5問</span><span style={{ ...chip, background: T.accentSoft, color: T.accent }}>タイム制</span></div>
+        </div>
+      </button>
+      <div style={{ ...sectionLabel, marginTop: 28 }}>その他</div>
+      <button onClick={() => nav('ranking')} style={linkCard}>
+        <div style={{ flex: 1, textAlign: 'left' }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>ランキング</div>
+          <div style={{ fontSize: 11, color: T.inkSub, marginTop: 1 }}>今週・累計のスコア</div>
+        </div>
+        <span style={{ color: T.inkMute }}>›</span>
+      </button>
+      <button onClick={() => nav('mypage')} style={linkCard}>
+        <div style={{ flex: 1, textAlign: 'left' }}>
+          <div style={{ fontSize: 14, fontWeight: 600, color: T.ink }}>マイページ</div>
+          <div style={{ fontSize: 11, color: T.inkSub, marginTop: 1 }}>学習の記録を見る</div>
+        </div>
+        <span style={{ color: T.inkMute }}>›</span>
+      </button>
+    </div>
+  );
+}
+
+function StudyScreen({ nav, finish }) {
+  const TOTAL = 10;
+  const [qIdx, setQIdx] = useState(0);
+  const [questions] = useState(() => {
+    const chosen = pick(WORDS, TOTAL);
+    return chosen.map(w => {
+      const wrongs = pick(WORDS.filter(x => x !== w), 3);
+      const direction = Math.random() < 0.5 ? 'en2ja' : 'ja2en';
+      const opts = [w, ...wrongs].sort(() => Math.random() - 0.5);
+      return { word: w, direction, options: opts, correctIdx: opts.indexOf(w) };
+    });
+  });
+  const [selected, setSelected] = useState(null);
+  const [correct, setCorrect] = useState(0);
+  const [fb, setFb] = useState(null);
+  const q = questions[qIdx];
+  const choose = (i) => {
+    if (selected !== null) return;
+    setSelected(i);
+    const ok = i === q.correctIdx;
+    setFb(ok ? 'correct' : 'wrong');
+    if (ok) setCorrect(c => c + 1);
+    setTimeout(() => {
+      setFb(null);
+      if (qIdx + 1 >= TOTAL) {
+        const fc = ok ? correct + 1 : correct;
+        finish({ mode: 'study', correct: fc, total: TOTAL, score: fc * 10, time: 0 });
+      } else { setQIdx(qIdx + 1); setSelected(null); }
+    }, ok ? 750 : 1400);
+  };
+  const prompt = q.direction === 'en2ja' ? q.word.en : q.word.ja;
+  const isEn = q.direction === 'en2ja';
+  return (
+    <div style={{ padding: '60px 20px 24px', minHeight: '100%', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <button onClick={() => nav('home')} style={iconBtn}>‹</button>
+        <div style={{ flex: 1 }}>
+          <div style={{ height: 3, background: T.borderSoft, borderRadius: 99, overflow: 'hidden' }}>
+            <div style={{ width: `${(qIdx / TOTAL) * 100}%`, height: '100%', background: T.primary, transition: 'width .35s' }}/>
+          </div>
+        </div>
+        <div style={{ fontSize: 11, fontWeight: 600, color: T.inkSub, minWidth: 30, textAlign: 'right', fontFamily: 'Fraunces, serif' }}>{qIdx + 1} / {TOTAL}</div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+        <div style={{ fontSize: 10, fontWeight: 600, color: T.inkSub, letterSpacing: 1.5, padding: '3px 10px', border: `1px solid ${T.border}`, borderRadius: 99, background: T.surface }}>{isEn ? 'EN  →  日本語' : '日本語  →  EN'}</div>
+      </div>
+      <div style={{ textAlign: 'center', marginTop: 20, fontFamily: isEn ? 'Fraunces, serif' : 'inherit', fontWeight: isEn ? 500 : 700, fontSize: isEn ? 38 : 28, color: T.ink, letterSpacing: isEn ? -0.5 : 0 }}>{prompt}</div>
+      {selected !== null && fb === 'wrong' && (
+        <div style={{ textAlign: 'center', fontSize: 13, color: T.inkSub, marginTop: 8 }}>
+          正解: <span style={{ color: T.ink, fontWeight: 600 }}>{q.direction === 'en2ja' ? q.word.ja : q.word.en}</span>
+        </div>
+      )}
+      <div style={{ marginTop: 28, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {q.options.map((opt, i) => {
+          const isSel = selected === i;
+          const isCorrect = i === q.correctIdx;
+          const showOK = selected !== null && isCorrect;
+          const showBad = isSel && !isCorrect;
+          let bg = T.surface, bd = T.border, col = T.ink;
+          if (showOK) { bg = T.successSoft; bd = T.success; }
+          else if (showBad) { bg = T.errorSoft; bd = T.error; }
+          else if (selected !== null) col = T.inkMute;
+          const label = q.direction === 'en2ja' ? opt.ja : opt.en;
+          return (
+            <button key={i} onClick={() => choose(i)} disabled={selected !== null} style={{ padding: '14px 16px', borderRadius: 10, background: bg, border: `1px solid ${bd}`, fontSize: 15, fontWeight: 500, color: col, textAlign: 'left', fontFamily: 'inherit', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, animation: showBad ? 'shake .4s' : '', transition: 'background-color .2s, border-color .2s' }}>
+              <div style={{ width: 22, height: 22, borderRadius: 5, background: showOK ? T.success : showBad ? T.error : T.surfaceAlt, color: showOK || showBad ? T.surface : T.inkSub, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, fontFamily: 'Fraunces, serif', border: (showOK || showBad) ? 'none' : `1px solid ${T.border}` }}>
+                {showOK ? '✓' : showBad ? '×' : ['A','B','C','D'][i]}
+              </div>
+              <span style={{ flex: 1 }}>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ flex: 1 }}/>
+      <div style={{ textAlign: 'center', fontSize: 11, color: T.inkMute, marginTop: 16 }}>正解 {correct} / {qIdx + (selected !== null ? 1 : 0)}</div>
+      {fb === 'correct' && <CorrectFeedback/>}
+    </div>
+  );
+}
+
+function CompeteScreen({ nav, finish }) {
+  const TOTAL = 5;
+  const [qIdx, setQIdx] = useState(0);
+  const [questions] = useState(() => {
+    const eligible = WORDS.filter(w => w.en.length >= 5 && w.en.length <= 12);
+    return pick(eligible, TOTAL);
+  });
+  const [typed, setTyped] = useState([]); const [misses, setMisses] = useState(0);
+  const [totalScore, setTotalScore] = useState(0); const [correctCount, setCorrectCount] = useState(0);
+  const [elapsed, setElapsed] = useState(0); const [qStartTime, setQStartTime] = useState(Date.now());
+  const [shake, setShake] = useState(false); const [fx, setFx] = useState(null);
+  const [locked, setLocked] = useState(false);
+  const q = questions[qIdx];
+  const target = q.en.toLowerCase();
+  const [candidates, setCandidates] = useState(() => makeCands(questions[0].en));
+  useEffect(() => { setCandidates(makeCands(q.en)); setTyped([]); setMisses(0); setQStartTime(Date.now()); setLocked(false); }, [qIdx]);
+  useEffect(() => { const t = setInterval(() => setElapsed(Date.now() - qStartTime), 100); return () => clearInterval(t); }, [qStartTime]);
+  function makeCands(word) {
+    const letters = word.toLowerCase().split('');
+    const unique = [...new Set(letters)];
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(c => !unique.includes(c));
+    const dummies = pick(alphabet, Math.max(0, 10 - unique.length));
+    return [...unique, ...dummies].sort(() => Math.random() - 0.5).map((c, i) => ({ id: i, c }));
+  }
+  const tap = (letter) => {
+    if (locked) return;
+    if (letter === target[typed.length]) {
+      const nt = [...typed, letter]; setTyped(nt);
+      if (nt.length === target.length) {
+        setLocked(true);
+        const secs = (Date.now() - qStartTime) / 1000;
+        const score = Math.max(0, Math.round(100 - secs * 2 - misses * 5));
+        setTotalScore(s => s + score); setCorrectCount(c => c + 1); setFx('correct');
+        setTimeout(() => {
+          setFx(null);
+          if (qIdx + 1 >= TOTAL) finish({ mode: 'compete', correct: correctCount + 1, total: TOTAL, score: totalScore + score, time: secs });
+          else setQIdx(qIdx + 1);
+        }, 800);
+      }
+    } else { setMisses(m => m + 1); setShake(true); setTimeout(() => setShake(false), 400); }
+  };
+  return (
+    <div style={{ padding: '60px 20px 24px', minHeight: '100%', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <button onClick={() => nav('home')} style={iconBtn}>‹</button>
+        <div style={{ flex: 1, display: 'flex', gap: 3 }}>
+          {Array.from({length: TOTAL}).map((_, i) => (
+            <div key={i} style={{ flex: 1, height: 3, borderRadius: 99, background: i < qIdx ? T.primary : i === qIdx ? T.accent : T.borderSoft }}/>
+          ))}
+        </div>
+        <div style={{ fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 14, color: T.accent, minWidth: 52, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{(elapsed / 1000).toFixed(1)}s</div>
+      </div>
+      <div style={{ display: 'flex', marginBottom: 20, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, overflow: 'hidden' }}>
+        <Cell label="SCORE" value={totalScore}/><div style={{ width: 1, background: T.border }}/>
+        <Cell label="MISS" value={misses} tone={misses > 0 ? T.error : T.ink}/><div style={{ width: 1, background: T.border }}/>
+        <Cell label="CORRECT" value={`${correctCount}/${TOTAL}`}/>
+      </div>
+      <div style={{ textAlign: 'center', fontSize: 28, fontWeight: 700, color: T.ink, marginBottom: 22 }}>{q.ja}</div>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 5, marginBottom: 22, animation: shake ? 'shake .4s' : '' }}>
+        {target.split('').map((_, i) => {
+          const ch = typed[i]; const filled = ch !== undefined;
+          const isCursor = i === typed.length && !locked;
+          return (<div key={i} style={{ width: 26, height: 36, borderRadius: 6, border: `1px solid ${filled ? T.primary : isCursor ? T.accent : T.border}`, background: filled ? T.primarySoft : T.surface, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 600, color: T.ink, fontFamily: 'Fraunces, serif', textTransform: 'uppercase' }}>{ch || ''}</div>);
+        })}
+      </div>
+      <div style={{ flex: 1 }}/>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 7, marginBottom: 12 }}>
+        {candidates.map(c => (
+          <button key={c.id} onClick={() => tap(c.c)} disabled={locked} style={{ aspectRatio: '1', borderRadius: 10, background: T.surface, border: `1px solid ${T.border}`, fontSize: 20, fontWeight: 600, color: T.ink, fontFamily: 'Fraunces, serif', textTransform: 'uppercase', cursor: 'pointer' }}>{c.c}</button>
+        ))}
+      </div>
+      <button onClick={() => !locked && setTyped(t => t.slice(0, -1))} style={{ padding: 10, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, fontSize: 12, fontWeight: 600, color: T.inkSub, cursor: 'pointer', fontFamily: 'inherit' }}>⌫  1文字消去</button>
+      {fx === 'correct' && <CorrectFeedback/>}
+    </div>
+  );
+}
+
+function ResultScreen({ nav, result }) {
+  const { mode, correct, total, score, time } = result;
+  let headline, mood, subtitle;
+  if (mode === 'study') {
+    if (correct === total) { headline = 'パーフェクト'; mood = 'excited'; subtitle = '完璧な出来です'; }
+    else if (correct / total >= 0.7) { headline = 'いい調子'; mood = 'happy'; subtitle = 'その調子で続けましょう'; }
+    else { headline = 'もう一度'; mood = 'neutral'; subtitle = '復習して再チャレンジ'; }
+  } else {
+    if (score >= 400) { headline = '素晴らしい'; mood = 'excited'; subtitle = 'トップクラスの記録'; }
+    else if (score >= 250) { headline = 'いい勝負'; mood = 'happy'; subtitle = '次はもっと上へ'; }
+    else { headline = 'もう一度'; mood = 'neutral'; subtitle = '練習を続けましょう'; }
+  }
+  return (
+    <div style={{ padding: '60px 24px 32px', minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ fontSize: 10, textAlign: 'center', color: T.inkMute, fontWeight: 600, letterSpacing: 2 }}>{mode === 'study' ? 'STUDY RESULT' : 'COMPETE RESULT'}</div>
+      <div style={{ textAlign: 'center', margin: '20px 0 12px' }}><Mascot mood={mood} size={100}/></div>
+      <div style={{ textAlign: 'center', fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 28, color: T.ink, letterSpacing: -0.3 }}>{headline}</div>
+      <div style={{ textAlign: 'center', fontSize: 13, color: T.inkSub, marginTop: 6 }}>{subtitle}</div>
+      <div style={{ margin: '24px 0 20px', background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: 20, textAlign: 'center' }}>
+        <div style={{ fontSize: 10, fontWeight: 600, color: T.inkMute, letterSpacing: 2 }}>SCORE</div>
+        <div style={{ fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 56, color: T.ink, lineHeight: 1, marginTop: 6, letterSpacing: -1 }}>{score}</div>
+      </div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+        <Box label="正解" value={`${correct}/${total}`}/>
+        <Box label="正答率" value={`${Math.floor(correct/total*100)}%`}/>
+        {mode === 'compete' && <Box label="時間" value={`${time.toFixed(1)}s`}/>}
+      </div>
+      <div style={{ flex: 1 }}/>
+      <button onClick={() => nav(mode)} style={primaryBtn}>もう1回プレイ</button>
+      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <button onClick={() => nav('ranking')} style={secondaryBtn}>ランキング</button>
+        <button onClick={() => nav('home')} style={secondaryBtn}>トップ</button>
+      </div>
+    </div>
+  );
+}
+
+function RankingScreen({ nav, player }) {
+  const [tab, setTab] = useState('week');
+  const make = (mult) => [
+    { name: 'あきら', s: 187 }, { name: 'ゆい', s: 164 }, { name: 'たろう', s: 152 },
+    { name: player?.nickname || 'YOU', s: 148, me: true },
+    { name: 'みき', s: 140 }, { name: 'しょうた', s: 128 },
+    { name: 'りな', s: 115 }, { name: 'だいき', s: 102 },
+    { name: 'あや', s: 98 }, { name: 'けんと', s: 87 },
+  ].map(x => ({ ...x, score: Math.round(x.s * mult) }));
+  const data = tab === 'week' ? make(1) : make(9.2);
+  return (
+    <div style={{ padding: '60px 20px 32px', minHeight: '100%' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <button onClick={() => nav('home')} style={iconBtn}>‹</button>
+        <div style={{ fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 22, color: T.ink }}>ランキング</div>
+      </div>
+      <div style={{ display: 'flex', gap: 2, padding: 3, background: T.surfaceAlt, borderRadius: 8, marginBottom: 24, border: `1px solid ${T.borderSoft}` }}>
+        {[['week','今週'],['total','累計']].map(([v, l]) => (
+          <button key={v} onClick={() => setTab(v)} style={{ flex: 1, padding: '8px 0', background: tab === v ? T.surface : 'transparent', border: 'none', borderRadius: 6, fontSize: 13, fontWeight: 600, color: tab === v ? T.ink : T.inkSub, cursor: 'pointer', fontFamily: 'inherit' }}>{l}</button>
+        ))}
+      </div>
+      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, overflow: 'hidden' }}>
+        {data.map((entry, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', background: entry.me ? T.primarySoft : 'transparent', borderBottom: i < data.length - 1 ? `1px solid ${T.borderSoft}` : 'none' }}>
+            <div style={{ width: 26, textAlign: 'center', fontFamily: 'Fraunces, serif', fontWeight: 600, fontSize: 14, color: i < 3 ? [T.gold, T.inkSub, T.accent][i] : T.inkSub }}>{i + 1}</div>
+            <div style={{ flex: 1, fontSize: 14, fontWeight: 500, color: T.ink }}>
+              {entry.name}
+              {entry.me && <span style={{ display: 'inline-block', marginLeft: 8, padding: '1px 6px', background: T.primary, color: T.surface, fontSize: 9, fontWeight: 700, borderRadius: 3 }}>YOU</span>}
+            </div>
+            <div style={{ fontSize: 15, fontWeight: 500, color: T.ink, fontFamily: 'Fraunces, serif', fontVariantNumeric: 'tabular-nums' }}>{entry.score}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MyPageScreen({ nav, player }) {
+  if (!player) return (
+    <div style={{ padding: '60px 24px', minHeight: '100%', display: 'flex', flexDirection: 'column', textAlign: 'center' }}>
+      <button onClick={() => nav('home')} style={{ ...iconBtn, alignSelf: 'flex-start' }}>‹</button>
+      <div style={{ flex: 1 }}/>
+      <Mascot mood="sleepy" size={100}/>
+      <div style={{ fontFamily: 'Fraunces, serif', fontSize: 20, color: T.ink, marginTop: 16 }}>まだ登録されていません</div>
+      <div style={{ flex: 1 }}/>
+      <button onClick={() => nav('register')} style={primaryBtn}>登録する</button>
+    </div>
+  );
+  const history = [
+    { mode: 'study', score: 80, correct: 8, total: 10, at: '今日 14:20' },
+    { mode: 'compete', score: 342, correct: 4, total: 5, at: '今日 11:05' },
+    { mode: 'study', score: 100, correct: 10, total: 10, at: '昨日 19:44' },
+  ];
+  return (
+    <div style={{ padding: '60px 20px 32px', minHeight: '100%' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
+        <button onClick={() => nav('home')} style={iconBtn}>‹</button>
+        <div style={{ fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 22, color: T.ink }}>マイページ</div>
+      </div>
+      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, padding: 16, display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
+        <Mascot mood="neutral" size={64}/>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, color: T.inkMute, letterSpacing: 1 }}>NICKNAME</div>
+          <div style={{ fontFamily: 'Fraunces, serif', fontWeight: 500, fontSize: 22, color: T.ink, marginTop: 2 }}>{player.nickname}</div>
+        </div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 20 }}>
+        <BigStat label="総プレイ数" value="42" suffix="回"/>
+        <BigStat label="総正解数" value="284" suffix="問"/>
+        <BigStat label="正答率" value="78" suffix="%"/>
+        <BigStat label="連続プレイ" value="7" suffix="日"/>
+      </div>
+      <div style={sectionLabel}>最近のプレイ履歴</div>
+      <div style={{ background: T.surface, border: `1px solid ${T.border}`, borderRadius: 12, overflow: 'hidden' }}>
+        {history.map((h, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderBottom: i < history.length - 1 ? `1px solid ${T.borderSoft}` : 'none' }}>
+            <div style={{ width: 28, height: 28, borderRadius: 6, background: h.mode === 'study' ? T.primarySoft : T.accentSoft, color: h.mode === 'study' ? T.primaryInk : T.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Fraunces, serif', fontSize: 13, fontWeight: 600 }}>{h.mode === 'study' ? 'A' : 'B'}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>{h.mode === 'study' ? '自習モード' : '競争モード'}</div>
+              <div style={{ fontSize: 10, color: T.inkSub, marginTop: 1 }}>{h.correct}/{h.total}問正解 · {h.at}</div>
+            </div>
+            <div style={{ fontSize: 15, fontWeight: 500, color: T.ink, fontFamily: 'Fraunces, serif' }}>{h.score}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Cell({ label, value, tone }) {
+  return (<div style={{ flex: 1, padding: '10px 8px', textAlign: 'center' }}>
+    <div style={{ fontSize: 9, color: T.inkMute, fontWeight: 600, letterSpacing: 1 }}>{label}</div>
+    <div style={{ fontSize: 17, fontWeight: 500, color: tone || T.ink, marginTop: 2, fontFamily: 'Fraunces, serif' }}>{value}</div>
+  </div>);
+}
+function Box({ label, value }) {
+  return (<div style={{ flex: 1, padding: '10px 8px', background: T.surface, borderRadius: 10, textAlign: 'center', border: `1px solid ${T.border}` }}>
+    <div style={{ fontSize: 10, color: T.inkMute, fontWeight: 600, letterSpacing: 1 }}>{label}</div>
+    <div style={{ fontSize: 17, fontWeight: 500, color: T.ink, marginTop: 2, fontFamily: 'Fraunces, serif' }}>{value}</div>
+  </div>);
+}
+function BigStat({ label, value, suffix }) {
+  return (<div style={{ padding: 14, background: T.surface, borderRadius: 10, border: `1px solid ${T.border}` }}>
+    <div style={{ fontSize: 10, color: T.inkMute, fontWeight: 600, letterSpacing: 1 }}>{label}</div>
+    <div style={{ marginTop: 4 }}>
+      <span style={{ fontSize: 26, fontWeight: 500, color: T.ink, fontFamily: 'Fraunces, serif' }}>{value}</span>
+      <span style={{ fontSize: 11, color: T.inkSub, marginLeft: 3 }}>{suffix}</span>
+    </div>
+  </div>);
+}
+function CorrectFeedback() {
+  return (<div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(111,143,106,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'softPulse .7s ease-out' }}>
+      <div style={{ width: 44, height: 44, borderRadius: '50%', background: T.success, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'gentlePop .5s cubic-bezier(.2,.8,.4,1)', color: T.surface, fontSize: 22, fontWeight: 700 }}>✓</div>
+    </div>
+  </div>);
+}
+
+const iconBtn = { width: 34, height: 34, borderRadius: 8, background: T.surface, border: `1px solid ${T.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0, fontSize: 16, color: T.inkSub };
+const sectionLabel = { fontSize: 10, fontWeight: 600, color: T.inkMute, letterSpacing: 1.5, marginBottom: 10, textTransform: 'uppercase' };
+const modeCard = { width: '100%', padding: 16, marginBottom: 10, borderRadius: 12, border: `1px solid ${T.border}`, textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'flex-start', gap: 14 };
+const linkCard = { width: '100%', padding: '12px 14px', marginBottom: 8, borderRadius: 10, background: T.surface, border: `1px solid ${T.border}`, display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', fontFamily: 'inherit' };
+const chip = { fontSize: 10, fontWeight: 600, padding: '2px 8px', borderRadius: 99, background: T.primarySoft, color: T.primaryInk };
+const primaryBtn = { width: '100%', padding: 14, background: T.ink, border: 'none', borderRadius: 10, fontSize: 14, fontWeight: 600, color: T.surface, cursor: 'pointer', fontFamily: 'inherit', letterSpacing: 0.5 };
+const secondaryBtn = { flex: 1, padding: 12, background: T.surface, border: `1px solid ${T.border}`, borderRadius: 10, fontSize: 12, fontWeight: 600, color: T.ink, cursor: 'pointer', fontFamily: 'inherit' };
+
+Object.assign(window, { HomeScreen, RegisterScreen, StudyScreen, CompeteScreen, ResultScreen, RankingScreen, MyPageScreen });
+
+  </script>
+  <script type="text/babel">
+    const { useState } = React;
+    function App() {
+      const [screen, setScreen] = useState('register');
+      const [player, setPlayer] = useState(null);
+      const [result, setResult] = useState(null);
+      const nav = (to) => {
+        if ((to === 'study' || to === 'compete' || to === 'mypage') && !player) { setScreen('register'); return; }
+        setScreen(to);
+      };
+      const setPlayerAndGo = (p) => setPlayer({ ...p, weekCorrect: 0, weekRank: '—' });
+      const finish = (r) => {
+        setResult(r);
+        if (player) setPlayer(p => ({ ...p, weekCorrect: (p.weekCorrect || 0) + r.correct, weekRank: 4 }));
+        setScreen('result');
+      };
+      return (
+        <div className="screen-root" key={screen}>
+          {screen === 'register' && <RegisterScreen nav={nav} setPlayer={setPlayerAndGo}/>}
+          {screen === 'home' && <HomeScreen nav={nav} player={player}/>}
+          {screen === 'study' && <StudyScreen nav={nav} finish={finish}/>}
+          {screen === 'compete' && <CompeteScreen nav={nav} finish={finish}/>}
+          {screen === 'result' && <ResultScreen nav={nav} result={result}/>}
+          {screen === 'ranking' && <RankingScreen nav={nav} player={player}/>}
+          {screen === 'mypage' && <MyPageScreen nav={nav} player={player}/>}
+        </div>
+      );
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+
+  <script>
+    window.addEventListener('load', function() {
+      setTimeout(function() {
+        if (typeof React === 'undefined' || typeof ReactDOM === 'undefined' || typeof Babel === 'undefined') {
+          var e = document.getElementById('cdn-error');
+          if (e) e.style.display = 'block';
+        }
+      }, 2000);
+    });
+  </script>
+</body>
+</html>
